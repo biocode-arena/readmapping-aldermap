@@ -1,0 +1,613 @@
+{
+  "schema_version": "candidate-design-summary/1",
+  "artifact_sha256": "dc2cb548a9c60856ce7a1fd6618b396e4b6ae31c79e3bf07cea9534ba86da6ca",
+  "tool": "AlderMap",
+  "category": "readmapping",
+  "ontology": {
+    "file": "ontology_v1.yaml",
+    "version": 1,
+    "sha256": "ce899c85f2ec0c6e629c37e4da64a7152a646cc6931de923eac049daddd1040c",
+    "status": "draft"
+  },
+  "reference": {
+    "id": "readmapping_sota_v1",
+    "file": "reference/readmapping_sota_v1.json",
+    "sha256": "9a2aac50a5593fba1dc1639d2365fc029dfb6859a517226ee8196b765847118b",
+    "tools": [
+      "pbmm2",
+      "winnowmap",
+      "strobealign",
+      "minimap2",
+      "snap-aligner",
+      "bwa-mem2",
+      "lra",
+      "nextgenmap",
+      "dragmap",
+      "ngmlr",
+      "bowtie2"
+    ]
+  },
+  "anchors_checked": 107,
+  "analysis_model": "gpt-6.2-astra",
+  "model_effort": "high",
+  "extraction_sha256": "f7816c2e15535b5f9a2030edcba823c9ab4a2f547eb849f893dc9e79f328e95e",
+  "mapping_sha256": "bcc5e07298892ea72e9e5825e378d0d70c4d81a9b65dac3e51a9a797d015ecf5",
+  "method_similarity": {
+    "pbmm2": 0.0,
+    "winnowmap": 0.3627232142857143,
+    "strobealign": 0.5275229357798166,
+    "minimap2": 0.39324726911618674,
+    "snap-aligner": 0.5930470347648261,
+    "bwa-mem2": 0.2978073827366084,
+    "lra": 0.3448275862068965,
+    "nextgenmap": 0.3,
+    "dragmap": 0.5051799345692476,
+    "ngmlr": 0.2891566265060241,
+    "bowtie2": 0.2159468438538206
+  },
+  "components": [
+    {
+      "slot": "reference_index",
+      "concept": "reference_index/seed_hash_table/kmer_position_table/unlisted",
+      "mechanism": "An equal-key lookup retrieves the coordinate-ordered reference postings for a retained seed.",
+      "evidence": [
+        {
+          "file": "common.hpp",
+          "lines": [
+            205,
+            217
+          ],
+          "snippet": "if (p>=lo && p<hi) part.push_back({key,u32(p*2+flag)});"
+        },
+        {
+          "file": "common.hpp",
+          "lines": [
+            332,
+            341
+          ],
+          "snippet": "const Seed *p=table.data()+directory[bucket], *end=table.data()+directory[bucket+1];"
+        }
+      ]
+    },
+    {
+      "slot": "reference_index",
+      "concept": "reference_index/seed_hash_table/extensible_hash_table/unlisted",
+      "mechanism": "Frequent paired-read keys with variable flanks have auxiliary tables that return postings matching a longer flanked key.",
+      "evidence": [
+        {
+          "file": "common.hpp",
+          "lines": [
+            268,
+            295
+          ],
+          "snippet": "for(u32 j=1;j<g.count;++j) if(word(table[g.first+j].loc,side)!=first) {"
+        },
+        {
+          "file": "common.hpp",
+          "lines": [
+            321,
+            330
+          ],
+          "snippet": "return end-p<coarse.count?Range{p,int(end-p)}:Range{nullptr,0};"
+        }
+      ]
+    },
+    {
+      "slot": "seeding",
+      "concept": "seeding/subsampled_seeds/minimizers/window_minimizer",
+      "mechanism": "The read and reference emit the rightmost minimum-hash canonical word in each full window when the selected position changes.",
+      "evidence": [
+        {
+          "file": "common.hpp",
+          "lines": [
+            162,
+            176
+          ],
+          "snippet": "while (tail>head && queue[(tail-1)&31].rank>=rank) --tail;"
+        },
+        {
+          "file": "common.hpp",
+          "lines": [
+            171,
+            179
+          ],
+          "snippet": "emit((item.rank<<16)|(item.rank>>16),item.pos,item.flip);"
+        }
+      ]
+    },
+    {
+      "slot": "seeding",
+      "concept": "seeding/variable_length_exact_seeds/adaptive_length_seeds/unlisted",
+      "mechanism": "A frequent paired-read seed is extended through successively longer exact flank prefixes until its posting range is small enough or extension ends.",
+      "evidence": [
+        {
+          "file": "common.hpp",
+          "lines": [
+            315,
+            330
+          ],
+          "snippet": "if(end-p<=12 || take==length) break;"
+        },
+        {
+          "file": "common.hpp",
+          "lines": [
+            321,
+            330
+          ],
+          "snippet": "return end-p<coarse.count?Range{p,int(end-p)}:Range{nullptr,0};"
+        }
+      ]
+    },
+    {
+      "slot": "candidate_selection",
+      "concept": "candidate_selection/seed_frequency_control/high_occurrence_seed_filter/unlisted",
+      "mechanism": "The short-read search admits seed lists whose posting counts fall within the current occurrence cap.",
+      "evidence": [
+        {
+          "file": "short.hpp",
+          "lines": [
+            159,
+            186
+          ],
+          "snippet": "cap=std::max(cap,std::min(2048,minFreq));"
+        }
+      ]
+    },
+    {
+      "slot": "candidate_selection",
+      "concept": "candidate_selection/seed_frequency_control/repeat_seed_rescue/unlisted",
+      "mechanism": "When too few short-read lists qualify, the mapper relaxes the occurrence cap and can sample rare remaining lists if the search is empty.",
+      "evidence": [
+        {
+          "file": "short.hpp",
+          "lines": [
+            159,
+            186
+          ],
+          "snippet": "cap=std::max(cap,std::min(2048,minFreq));"
+        },
+        {
+          "file": "short.hpp",
+          "lines": [
+            187,
+            199
+          ],
+          "snippet": "int stride=(s.hits.count+767)/768;"
+        }
+      ]
+    },
+    {
+      "slot": "candidate_selection",
+      "concept": "candidate_selection/anchor_chaining/diagonal_clustering/unlisted",
+      "mechanism": "Short-read hits form clusters around nearby diagonals, while long-read hits cast frequency-weighted votes in contig, strand and diagonal bins.",
+      "evidence": [
+        {
+          "file": "short.hpp",
+          "lines": [
+            100,
+            121
+          ],
+          "snippet": "diagonal(hits[j])-first<=7"
+        },
+        {
+          "file": "short.hpp",
+          "lines": [
+            108,
+            121
+          ],
+          "snippet": "int score=2*bases+std::min(int(j-i),60)*2+std::min(hi-lo,160)/3+std::min(bestCount,32);"
+        },
+        {
+          "file": "long.hpp",
+          "lines": [
+            51,
+            59
+          ],
+          "snippet": "double w=votes[j].weight*(votes[j].word?.8:1.);"
+        }
+      ]
+    },
+    {
+      "slot": "candidate_selection",
+      "concept": "candidate_selection/anchor_chaining/colinear_chaining_dp/unlisted",
+      "mechanism": "Long-read exact segments are chained by maximizing predecessor score plus new coverage minus linear drift and gap penalties over recent predecessors and one earlier best segment.",
+      "evidence": [
+        {
+          "file": "long.hpp",
+          "lines": [
+            188,
+            203
+          ],
+          "snippet": "double value=chainScore[j]+cur.len-overlap-0.36*drift-0.018*gap;"
+        }
+      ]
+    },
+    {
+      "slot": "candidate_selection",
+      "concept": "candidate_selection/candidate_screening/relative_score_cutoff/unlisted",
+      "mechanism": "Long-read regions and chains must meet a fraction of the best bin weight or chain score, respectively, to advance.",
+      "evidence": [
+        {
+          "file": "long.hpp",
+          "lines": [
+            62,
+            68
+          ],
+          "snippet": "if(!duplicate && v.weight>=bins[0].weight*.045) regions.push_back(v);"
+        },
+        {
+          "file": "long.hpp",
+          "lines": [
+            293,
+            297
+          ],
+          "snippet": "if(f.p.span>0 && f.aligned>=std::min(n/2,120) && f.cost<n*.78) fits.push_back(std::move(f));"
+        }
+      ]
+    },
+    {
+      "slot": "candidate_selection",
+      "concept": "candidate_selection/candidate_screening/prioritised_extension_order/support_ranked",
+      "mechanism": "Short-read clusters are evaluated in support order, and evaluation can stop once a good fit exists and the remaining support is weak.",
+      "evidence": [
+        {
+          "file": "short.hpp",
+          "lines": [
+            199,
+            217
+          ],
+          "snippet": "if(i>=8 && c.support*3<prelim[order[0]].support && best<15) break;"
+        }
+      ]
+    },
+    {
+      "slot": "base_level_alignment",
+      "concept": "base_level_alignment/gap_cost_model/affine_gap/unlisted",
+      "mechanism": "Short-read fitting charges a gap-open cost for the first gap base and an extension cost for each subsequent base.",
+      "evidence": [
+        {
+          "file": "short.hpp",
+          "lines": [
+            40,
+            56
+          ],
+          "snippet": "ins=_mm_srli_si128(_mm_max_epu8(_mm_subs_epu8(h,go),_mm_subs_epu8(ins,ge)),1);"
+        },
+        {
+          "file": "short.hpp",
+          "lines": [
+            4,
+            17
+          ],
+          "snippet": "constexpr int gapOpen=9, gapExt=2;"
+        }
+      ]
+    },
+    {
+      "slot": "base_level_alignment",
+      "concept": "base_level_alignment/substitution_scoring/quality_aware_mismatch_penalty/unlisted",
+      "mechanism": "Short-read fitting increases the mismatch cost in steps with the read base's Phred quality.",
+      "evidence": [
+        {
+          "file": "short.hpp",
+          "lines": [
+            13,
+            17
+          ],
+          "snippet": "int cost=q>=23?6:q>=17?5:q>=12?4:q>=7?3:2;"
+        }
+      ]
+    },
+    {
+      "slot": "base_level_alignment",
+      "concept": "base_level_alignment/substitution_scoring/fixed_mismatch_penalty/unlisted",
+      "mechanism": "The long-read wavefront counts each substitution as one edit when aligning an interval.",
+      "evidence": [
+        {
+          "file": "extension.hpp",
+          "lines": [
+            53,
+            75
+          ],
+          "snippet": "x+=samePrefix(q+x,r+y,std::min(a-x,b-y));"
+        },
+        {
+          "file": "long.hpp",
+          "lines": [
+            234,
+            240
+          ],
+          "snippet": "int budget=std::min(280,std::abs(dq-dr)+18+std::max(dq,dr)/5);"
+        }
+      ]
+    },
+    {
+      "slot": "base_level_alignment",
+      "concept": "base_level_alignment/dp_strategy/ungapped_extension/unlisted",
+      "mechanism": "A short-read candidate receives a quality-weighted diagonal mismatch cost that can be accepted without gapped fitting.",
+      "evidence": [
+        {
+          "file": "short.hpp",
+          "lines": [
+            125,
+            141
+          ],
+          "snippet": "c.cost=c.ham<gapOpen?c.ham:stripScore(q.data(),r,p,n);"
+        }
+      ]
+    },
+    {
+      "slot": "base_level_alignment",
+      "concept": "base_level_alignment/dp_strategy/window_alignment/end_to_end",
+      "mechanism": "Gapped short-read fitting aligns the full in-contig query in a reference strip with free reference endpoints.",
+      "evidence": [
+        {
+          "file": "short.hpp",
+          "lines": [
+            235,
+            250
+          ],
+          "snippet": "for(int j=0;j<width;++j) if(h[j]<h[d]) d=j;"
+        },
+        {
+          "file": "short.hpp",
+          "lines": [
+            267,
+            299
+          ],
+          "snippet": "if(c.cost<c.ham) affineStrip<true>(a.read,c.rev,ref,p.start,c.wide?48:16,&cigar);"
+        }
+      ]
+    },
+    {
+      "slot": "base_level_alignment",
+      "concept": "base_level_alignment/dp_strategy/gap_filling_between_anchors/unlisted",
+      "mechanism": "Long-read fitting preserves exact chain segments and aligns each intervening query and reference interval with both endpoints fixed.",
+      "evidence": [
+        {
+          "file": "long.hpp",
+          "lines": [
+            234,
+            240
+          ],
+          "snippet": "int budget=std::min(280,std::abs(dq-dr)+18+std::max(dq,dr)/5);"
+        },
+        {
+          "file": "long.hpp",
+          "lines": [
+            234,
+            245
+          ],
+          "snippet": "cg.add('I',dq); cg.add('D',dr); d=std::max(dq,dr);"
+        }
+      ]
+    },
+    {
+      "slot": "base_level_alignment",
+      "concept": "base_level_alignment/edit_distance_alignment/bounded_edit_distance/diagonal_extension",
+      "mechanism": "Long-read bridges and tails advance a unit-edit wavefront along diagonals and extend exact runs within an interval-specific edit budget.",
+      "evidence": [
+        {
+          "file": "extension.hpp",
+          "lines": [
+            53,
+            75
+          ],
+          "snippet": "x+=samePrefix(q+x,r+y,std::min(a-x,b-y));"
+        },
+        {
+          "file": "long.hpp",
+          "lines": [
+            216,
+            220
+          ],
+          "snippet": "int budget=std::min(240,20+n/5);"
+        },
+        {
+          "file": "long.hpp",
+          "lines": [
+            234,
+            240
+          ],
+          "snippet": "int budget=std::min(280,std::abs(dq-dr)+18+std::max(dq,dr)/5);"
+        }
+      ]
+    },
+    {
+      "slot": "paired_end_handling",
+      "concept": "paired_end_handling/insert_size_model/insert_size_estimated_from_data/unlisted",
+      "mechanism": "Selected input pairs estimate the fragment-length center by the median and its spread by scaled median absolute deviation for use in pairing and rescue.",
+      "evidence": [
+        {
+          "file": "mapper.cpp",
+          "lines": [
+            46,
+            59
+          ],
+          "snippet": "if(samples.size()<128) for(int f:repeated) if(f>0) samples.push_back(f);"
+        },
+        {
+          "file": "mapper.cpp",
+          "lines": [
+            54,
+            60
+          ],
+          "snippet": "lib.sd=std::max(8.0,1.4826*median(samples));"
+        }
+      ]
+    },
+    {
+      "slot": "paired_end_handling",
+      "concept": "paired_end_handling/mate_recovery/windowed_mate_rescue/unlisted",
+      "mechanism": "After pairing fails, guide loci define windows in which a bit-parallel edit-distance scan selects endpoints for fitting the opposite mate.",
+      "evidence": [
+        {
+          "file": "short.hpp",
+          "lines": [
+            480,
+            501
+          ],
+          "snippet": "else if(n<=256) windowDistances<4>(query,target,hi-lo,scores);"
+        },
+        {
+          "file": "short.hpp",
+          "lines": [
+            562,
+            583
+          ],
+          "snippet": "changed|=rescueAt(poor,v,int(guide.read.seq[0].size()),ref,lib);"
+        },
+        {
+          "file": "short.hpp",
+          "lines": [
+            508,
+            514
+          ],
+          "snippet": "c.cost=affineStrip<false>(s.read,c.rev,ref,at,48,nullptr);"
+        }
+      ]
+    },
+    {
+      "slot": "paired_end_handling",
+      "concept": "paired_end_handling/pair_scoring/joint_candidate_intersection/unlisted",
+      "mechanism": "When individual searches are truncated or sampled, the mapper joins geometrically compatible mate clusters or postings and ranks the resulting pairs before fitting.",
+      "evidence": [
+        {
+          "file": "short.hpp",
+          "lines": [
+            525,
+            556
+          ],
+          "snippet": "float value=float(x.support+y.support-3*lib.penalty(length));"
+        },
+        {
+          "file": "short.hpp",
+          "lines": [
+            669,
+            684
+          ],
+          "snippet": "ranked.push_back({6.*std::min<size_t>(4,j-i)-lib.penalty(length),h});"
+        }
+      ]
+    },
+    {
+      "slot": "mapping_quality",
+      "concept": "mapping_quality/probabilistic_model/candidate_posterior/unlisted",
+      "mechanism": "Short-read MAPQ uses posterior mass near the selected placement, while long-read MAPQ uses summed relative likelihoods of distinct competing fits to estimate placement error.",
+      "evidence": [
+        {
+          "file": "short.hpp",
+          "lines": [
+            362,
+            383
+          ],
+          "snippet": "mq=posteriorQ(target/total);"
+        },
+        {
+          "file": "short.hpp",
+          "lines": [
+            332,
+            335
+          ],
+          "snippet": "return std::clamp(int(-4.343*std::log1p(-std::max(0.0,p))+.5),0,60);"
+        },
+        {
+          "file": "long.hpp",
+          "lines": [
+            310,
+            314
+          ],
+          "snippet": "mass+=std::exp(-.75*std::min(48.,alt.loss-fits.front().loss));"
+        },
+        {
+          "file": "long.hpp",
+          "lines": [
+            312,
+            315
+          ],
+          "snippet": "p.mq=mass<1e-7?60:std::clamp(int(4.343*std::log1p(1/mass)+.5),0,60);"
+        }
+      ]
+    }
+  ],
+  "unmapped": [
+    {
+      "slot": "seeding",
+      "description": "After proper pairing fails, the mapper tries every single substitution of regularly sampled short-read words by direct lookup in the existing index.",
+      "evidence": [
+        "rows.seeding.evidence[5]"
+      ],
+      "reason": "The bounded_backtracking method requires traversal by backtracking. Direct enumeration of altered hash keys has no listed method, and exact regular-interval seeding would omit the substitution search."
+    },
+    {
+      "slot": "candidate_selection",
+      "description": "The long-read search chooses the rarest nonoverlapping words per query tile and samples their posting lists by stride.",
+      "evidence": [
+        "rows.candidate_selection.evidence[4]",
+        "formulas[1].evidence[1]"
+      ],
+      "reason": "A per-tile rarity ranking can retain and sample a frequent word. No listed frequency-control method describes this selection rule."
+    },
+    {
+      "slot": "candidate_selection",
+      "description": "Confident placements train an alternate linear donor sequence, and deferred reads use donor-derived seeds together with prior or locally revisited candidate regions.",
+      "evidence": [
+        "distinctive_components[1].evidence[4]",
+        "rows.candidate_selection.evidence[8]",
+        "distinctive_components[2].evidence[5]"
+      ],
+      "reason": "Revising the search sequence from other reads changes the candidate set. Neither denser seeding between anchors nor pooling confident substrings of the query describes this refinement."
+    },
+    {
+      "slot": "paired_end_handling",
+      "description": "Mate likelihoods and a fragment-length kernel supply joint weights, which are summed over possible partners to obtain each mate's marginal weight.",
+      "evidence": [
+        "formulas[3].evidence[3]",
+        "formulas[3].evidence[4]",
+        "rows.alignment_selection.evidence[2]"
+      ],
+      "reason": "A single joint weight has an additive log representation, but the decision marginalizes over partners. The listed additive_pair_score method compares the best joint pair with the best single placements."
+    },
+    {
+      "slot": "paired_end_handling",
+      "description": "A recovered proper pair can project its observed spacing to other guide loci, and a repeat check can discover alternative copies with identical reference arms at that spacing.",
+      "evidence": [
+        "rows.paired_end_handling.evidence[7]",
+        "distinctive_components[0].evidence[3]"
+      ],
+      "reason": "These checks seek competing placements for an already placed pair. Neither missing-mate window alignment nor intersection of two independently generated candidate lists describes the search."
+    },
+    {
+      "slot": "alignment_selection",
+      "description": "Each short-read mate gets one primary placement by marginal weight, with a joint-pair tie rule and a neighborhood-mass comparison when support is dispersed.",
+      "evidence": [
+        "rows.alignment_selection.evidence[0]",
+        "rows.alignment_selection.evidence[1]"
+      ],
+      "reason": "The choice is deterministic and based on probability mass over nearby starts. None of the listed primary or secondary reporting methods uses that rule."
+    },
+    {
+      "slot": "alignment_selection",
+      "description": "Long-read fits are ranked by a blend of edit cost and CIGAR-based loss, and donor-trained base likelihoods can revise deferred short- or long-read placements.",
+      "evidence": [
+        "rows.alignment_selection.evidence[4]",
+        "formulas[4].evidence[2]",
+        "formulas[5].evidence[2]",
+        "rows.alignment_selection.evidence[5]"
+      ],
+      "reason": "These losses compare completed placements. No alignment-selection method covers this rescoring, and assigning its indel loss to the alignment DP would misstate the fitting objective."
+    },
+    {
+      "slot": "mapping_quality",
+      "description": "The mapper caps posterior confidence using evidence about sampled postings, equivalent fragment copies, fit quality and donor-refinement support.",
+      "evidence": [
+        "rows.mapping_quality.evidence[2]",
+        "rows.mapping_quality.evidence[3]",
+        "rows.mapping_quality.evidence[4]",
+        "rows.mapping_quality.evidence[7]"
+      ],
+      "reason": "These evidence-dependent ceilings modify the posterior estimate. The codebook has no separate method for such confidence caps."
+    }
+  ],
+  "interpretation": "Algorithmic similarity and reference-relative distinctiveness only. Scores depend on the ontology version and the named reference library; they are not percentages, not evidence of code copying or of access to source code, and an unexplained component is not evidence of novelty. draft ontology, not reviewed by a domain expert"
+}

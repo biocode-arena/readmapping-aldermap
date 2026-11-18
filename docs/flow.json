@@ -1,0 +1,209 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "AlderMap",
+  "category": "readmapping",
+  "author": {
+    "model": "Codex (active authoring session)",
+    "date": "2026-11-18"
+  },
+  "inputs": [
+    {
+      "id": "reference",
+      "label": "Reference",
+      "format": "FASTA",
+      "read": true
+    },
+    {
+      "id": "reads",
+      "label": "Read manifest",
+      "format": "TSV",
+      "read": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "alignments",
+      "label": "Alignments",
+      "format": "SAM"
+    }
+  ],
+  "stages": [
+    {
+      "id": "load",
+      "title": "Read the library description",
+      "detail": "Open FASTQ files from the manifest. Select the technology-specific seed size and index the reference.",
+      "condition": null,
+      "reads": [
+        "reference",
+        "reads"
+      ],
+      "drops": null,
+      "methods": [
+        "reference_index/seed_hash_table/extensible_hash_table",
+        "reference_index/seed_hash_table/kmer_position_table"
+      ],
+      "evidence": [
+        {
+          "file": "mapper.cpp",
+          "lines": [
+            70,
+            70
+          ],
+          "snippet": "std::ifstream info(manifest);"
+        },
+        {
+          "file": "mapper.cpp",
+          "lines": [
+            82,
+            82
+          ],
+          "snippet": "Reference ref(argv[1]);"
+        },
+        {
+          "file": "mapper.cpp",
+          "lines": [
+            84,
+            84
+          ],
+          "snippet": "auto ix=std::make_unique<Index>(ref,paired?17:(ont?15:19)"
+        }
+      ]
+    },
+    {
+      "id": "pairs",
+      "title": "Place read pairs",
+      "detail": "Estimate fragment lengths. Pair compatible mate placements.",
+      "condition": "If paired",
+      "reads": [],
+      "drops": null,
+      "methods": [
+        "paired_end_handling/insert_size_model/insert_size_estimated_from_data",
+        "paired_end_handling/mate_recovery/windowed_mate_rescue",
+        "paired_end_handling/pair_scoring/joint_candidate_intersection"
+      ],
+      "evidence": [
+        {
+          "file": "mapper.cpp",
+          "lines": [
+            119,
+            119
+          ],
+          "snippet": "if(first) lib=learnLibrary(a,b,count,ref,*ix,threads);"
+        },
+        {
+          "file": "mapper.cpp",
+          "lines": [
+            132,
+            132
+          ],
+          "snippet": "Choice pick=seedPair(x,y,ref,*ix,lib);"
+        }
+      ]
+    },
+    {
+      "id": "long",
+      "title": "Place long reads",
+      "detail": "Map each read. Retain alternate locations for uncertain reads.",
+      "condition": "If ONT or HiFi reads",
+      "reads": [],
+      "drops": null,
+      "methods": [],
+      "evidence": [
+        {
+          "file": "long_run.hpp",
+          "lines": [
+            40,
+            40
+          ],
+          "snippet": "Placement p=mapper.map(r,ref,*ix,ont);"
+        },
+        {
+          "file": "long_run.hpp",
+          "lines": [
+            47,
+            47
+          ],
+          "snippet": "work[i].loci=mapper.candidates();"
+        }
+      ]
+    },
+    {
+      "id": "refine",
+      "title": "Revisit uncertain placements",
+      "detail": "Use confident read placements to build a consensus and revisit deferred reads.",
+      "condition": "If reads need review",
+      "reads": [],
+      "drops": null,
+      "methods": [],
+      "evidence": [
+        {
+          "file": "mapper.cpp",
+          "lines": [
+            170,
+            170
+          ],
+          "snippet": "pile.consensus(ref,donor,lift,evidence,round);"
+        },
+        {
+          "file": "long_run.hpp",
+          "lines": [
+            43,
+            43
+          ],
+          "snippet": "pile.observe(p,oriented,ref,omp_get_thread_num());"
+        }
+      ]
+    },
+    {
+      "id": "write",
+      "title": "Write read alignments",
+      "detail": "Emit alignments from each batch and append the resolved or deferred records.",
+      "condition": null,
+      "reads": [],
+      "drops": null,
+      "methods": [],
+      "evidence": [
+        {
+          "file": "mapper.cpp",
+          "lines": [
+            261,
+            261
+          ],
+          "snippet": "for(auto& saved:chunk.cached) out<<saved.sam;"
+        },
+        {
+          "file": "long_run.hpp",
+          "lines": [
+            99,
+            99
+          ],
+          "snippet": "samLine(line,job.read.name,job.best,nullptr,0,false,ref);out<<line;"
+        }
+      ]
+    }
+  ],
+  "loops": [],
+  "bypass": [],
+  "rows": [
+    [
+      "load"
+    ],
+    [
+      "pairs",
+      "long"
+    ],
+    [
+      "refine"
+    ],
+    [
+      "write"
+    ]
+  ],
+  "source": {
+    "files": [
+      "long_run.hpp",
+      "mapper.cpp",
+      "run.sh"
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "flow_has_accent_key": false,
+  "flow_stage_count": 5,
+  "flow_stage_titles": [
+    "Read the library description",
+    "Place read pairs",
+    "Place long reads",
+    "Revisit uncertain placements",
+    "Write read alignments"
+  ],
+  "tool": "AlderMap",
+  "category": "readmapping",
+  "ontology_task": "readmapping",
+  "feed_date": "2026-11-18",
+  "ontology_row_count": 49,
+  "tool_method_count": 21,
+  "ontology_outside_count": 0,
+  "ontology_alt": "AlderMap is not ranked in readmapping (no scored comparison). It uses 21 ontology methods; 0 are outside the reference library."
+}

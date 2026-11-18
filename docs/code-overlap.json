@@ -1,0 +1,90 @@
+{
+  "tokens": 42635,
+  "languages": {
+    "C++": 93.0,
+    "Python": 7.0
+  },
+  "any": 0.2,
+  "overlap": [
+    {
+      "package": "Bowtie 2",
+      "percent": 0.1,
+      "version": "2.5.5",
+      "matched_tokens": 42
+    },
+    {
+      "package": "strobealign",
+      "percent": 0.1,
+      "version": "0.19.1",
+      "matched_tokens": 42
+    },
+    {
+      "package": "BWA-MEM2",
+      "percent": 0.0,
+      "version": "2.3",
+      "matched_tokens": 0
+    },
+    {
+      "package": "DRAGMAP",
+      "percent": 0.0,
+      "version": "1.3.0",
+      "matched_tokens": 0
+    },
+    {
+      "package": "NGMLR",
+      "percent": 0.0,
+      "version": "0.2.7",
+      "matched_tokens": 0
+    },
+    {
+      "package": "NextGenMap",
+      "percent": 0.0,
+      "version": "0.5.5",
+      "matched_tokens": 0
+    },
+    {
+      "package": "SNAP",
+      "percent": 0.0,
+      "version": "2.0.5",
+      "matched_tokens": 0
+    },
+    {
+      "package": "Winnowmap",
+      "percent": 0.0,
+      "version": "2.03",
+      "matched_tokens": 0
+    },
+    {
+      "package": "lra",
+      "percent": 0.0,
+      "version": "1.3.7.2",
+      "matched_tokens": 0
+    },
+    {
+      "package": "minimap2",
+      "percent": 0.0,
+      "version": "2.31",
+      "matched_tokens": 0
+    },
+    {
+      "package": "pbmm2",
+      "percent": 0.0,
+      "version": "26.2.99",
+      "matched_tokens": 0
+    }
+  ],
+  "tool": "AlderMap",
+  "category": "readmapping",
+  "artifact_sha256": "dc2cb548a9c60856ce7a1fd6618b396e4b6ae31c79e3bf07cea9534ba86da6ca",
+  "matched_tokens_any": 84,
+  "method": {
+    "k": 40,
+    "min_distinct": 8,
+    "noise_floor_median": 0.0,
+    "noise_floor_p95": 0.74,
+    "summary": "Share of a tool's source tokens, with names, numbers and strings normalized, inside a run of 40 tokens that also occurs in the source of an established tool of the same category, ignoring runs with fewer than 8 distinct symbols (tables, repetitive blocks).",
+    "tokenizer": "pygments 2.21.0"
+  },
+  "source_manifest_sha256": "d59e2d5bdbf8dc8a26b038b03551e55bc6c275fd2b3c5105ce39ea0070bb771b",
+  "unavailable": {}
+}
